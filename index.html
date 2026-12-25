@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23151412'/%3E%3Crect x='5' y='6' width='22' height='4' fill='%239E2A2B'/%3E%3Crect x='5' y='14' width='22' height='4' fill='%23F5F0E6'/%3E%3Crect x='5' y='22' width='14' height='4' fill='%231E6B4B'/%3E%3C/svg%3E" />
+<title>B2B Landing Page Conversion X-Ray — Offline Funnel Scorer & Fix Generator</title>
+<style>
+  :root {
+    --bg: #F5F0E6;
+    --panel: #FAF7F1;
+    --surface: #EDE6D8;
+    --ink: #151412;
+    --muted: #615B52;
+    --faint: #8F887D;
+    --line: #CFC6B7;
+    --line-strong: #151412;
+    --accent: #9E2A2B;
+    --accent-soft: rgba(158, 42, 43, 0.10);
+    --amber: #A65E17;
+    --amber-soft: rgba(166, 94, 23, 0.12);
+    --ok: #1E6B4B;
+    --ok-soft: rgba(30, 107, 75, 0.11);
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --serif: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+  .topbar { background: var(--panel); border-bottom: 2px solid var(--line-strong); padding: 14px 26px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .brand-title { font-family: var(--serif); font-size: 21px; font-weight: 700; }
+  .brand-tag { font-family: var(--mono); font-size: 11px; color: var(--accent); border: 1px solid var(--accent); padding: 2px 7px; letter-spacing: 0.07em; }
+  .brand-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { font-family: var(--mono); font-size: 12px; padding: 7px 13px; border: 1.5px solid var(--line-strong); background: transparent; color: var(--ink); cursor: pointer; transition: all 0.14s; }
+  .btn:hover { background: var(--ink); color: var(--panel); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #FAF7F1; font-weight: 600; }
+  .btn.primary:hover { background: #7D1E1F; border-color: #7D1E1F; }
+  .btn.subtle { border-color: var(--line); color: var(--muted); }
+  .btn.subtle:hover { border-color: var(--ink); color: var(--ink); background: transparent; }
+
+  .subnav { background: var(--surface); border-bottom: 1.5px solid var(--line-strong); padding: 0 26px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .tabs { display: flex; }
+  .tab { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; padding: 13px 16px; border: none; border-right: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; position: relative; }
+  .tab:first-child { border-left: 1px solid var(--line); }
+  .tab.active { background: var(--bg); color: var(--ink); }
+  .tab.active::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--accent); }
+  .preset-strip { display: flex; align-items: center; gap: 6px; padding: 8px 0; flex-wrap: wrap; }
+  .preset-label { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .chip { font-family: var(--sans); font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .chip:hover { border-color: var(--ink); }
+  .chip.active { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+
+  .container { max-width: 1380px; width: 100%; margin: 0 auto; padding: 22px 26px 40px; flex: 1; }
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .kpi-card { background: var(--panel); border: 1.5px solid var(--line-strong); padding: 14px 16px; }
+  .kpi-card.alert { border-top: 4px solid var(--accent); }
+  .kpi-card.ok { border-top: 4px solid var(--ok); }
+  .kpi-kicker { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+  .kpi-val { font-family: var(--mono); font-size: 28px; font-weight: 700; line-height: 1.1; margin-bottom: 5px; }
+  .kpi-val.red { color: var(--accent); }
+  .kpi-val.green { color: var(--ok); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-sub { font-size: 12px; color: var(--muted); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+  .grid-main { display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1.5px solid var(--line-strong); padding: 16px 18px; margin-bottom: 16px; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px; gap: 8px; }
+  .panel-title { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .badge { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border: 1px solid var(--line-strong); background: var(--surface); }
+  .badge.red { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .badge.green { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); font-weight: 700; }
+  .badge.amber { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); font-weight: 700; }
+
+  textarea { width: 100%; min-height: 290px; border: 1px solid var(--line); background: #FFFDF8; color: var(--ink); font-family: var(--mono); font-size: 12px; line-height: 1.58; padding: 12px; resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--ink); }
+
+  .pillar-bars { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .pbar-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; margin-bottom: 4px; }
+  .pbar-track { height: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .pbar-fill { height: 100%; background: var(--ink); transition: width 0.2s; }
+  .pbar-fill.low { background: var(--accent); }
+  .pbar-fill.mid { background: var(--amber); }
+  .pbar-fill.high { background: var(--ok); }
+
+  .checklist { display: flex; flex-direction: column; gap: 8px; max-height: 540px; overflow-y: auto; padding-right: 4px; }
+  .chk-row { display: grid; grid-template-columns: 24px 1fr 64px; align-items: start; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); background: #FFFDF8; cursor: pointer; }
+  .chk-row.fail { border-left: 4px solid var(--accent); }
+  .chk-row.pass { border-left: 4px solid var(--ok); opacity: 0.88; }
+  .chk-row input { margin-top: 3px; accent-color: var(--ok); width: 15px; height: 15px; cursor: pointer; }
+  .chk-head { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .chk-desc { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .chk-pts { font-family: var(--mono); font-size: 11px; text-align: right; font-weight: 700; }
+
+  .slider-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 16px; }
+  .ctrl { background: var(--surface); border: 1px solid var(--line); padding: 12px 14px; }
+  .ctrl-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; margin-bottom: 6px; }
+  .ctrl-top strong { color: var(--accent); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+  .leak-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .leak-cell { border: 1.5px solid var(--line-strong); background: #FFFDF8; padding: 16px; }
+  .leak-cell.hl { background: var(--accent-soft); border-color: var(--accent); }
+  .leak-num { font-family: var(--mono); font-size: 28px; font-weight: 700; margin: 6px 0; }
+
+  .fix-list { display: flex; flex-direction: column; gap: 10px; }
+  .fix-card { border: 1.5px solid var(--line-strong); border-left: 5px solid var(--accent); background: #FFFDF8; padding: 13px 15px; }
+  .fix-card.p1 { border-left-color: var(--amber); }
+  .fix-card.p2 { border-left-color: var(--ink); }
+  .fix-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .fix-title { font-weight: 700; font-size: 13.5px; }
+  .fix-action { font-size: 12.5px; color: var(--ink); line-height: 1.5; }
+
+  .rewrite-box { border: 1px solid var(--line); background: var(--surface); padding: 14px; font-family: var(--mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
+
+  .footer-note { border-top: 1px solid var(--line); padding: 14px 26px; font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .toast { position: fixed; right: 24px; bottom: 24px; background: var(--ink); color: var(--panel); font-family: var(--mono); font-size: 12px; padding: 10px 16px; border: 1.5px solid var(--accent); opacity: 0; transform: translateY(8px); transition: all 0.18s; pointer-events: none; z-index: 99; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  @media (max-width: 960px) {
+    .kpi-strip, .leak-box, .slider-grid, .grid-main { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">B2B Landing Page Conversion X-Ray</div>
+      <span class="brand-tag">OFFLINE FUNNEL AUDIT</span>
+      <span class="brand-sub" data-i18n="brandSub">外贸独立站 / B2B SaaS 落地页转化漏斗自检与修复清单生成器</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn subtle" id="btnLang">EN / 中文</button>
+      <button class="btn" id="btnDownloadMd" data-i18n="btnMd">导出修复清单 MD</button>
+      <button class="btn primary" id="btnExportCard" data-i18n="btnPng">导出 4:5 纸媒评分卡 PNG</button>
+    </div>
+  </header>
+
+  <nav class="subnav">
+    <div class="tabs">
+      <button class="tab active" data-tab="xray" data-i18n="tabXray">01 离线文本解析与 18 项体检</button>
+      <button class="tab" data-tab="leak" data-i18n="tabLeak">02 询盘漏损账本</button>
+      <button class="tab" data-tab="fixes" data-i18n="tabFix">03 P0/P1 修复清单与重写样板</button>
+    </div>
+    <div class="preset-strip">
+      <span class="preset-label" data-i18n="presetLabel">行业样本:</span>
+      <button class="chip active" data-preset="export" data-i18n="preExport">外贸制造画册站 (低转化)</button>
+      <button class="chip" data-preset="saas" data-i18n="preSaas">B2B SaaS 功能堆砌页</button>
+      <button class="chip" data-preset="benchmark" data-i18n="preBench">高转化 RFQ 标杆页</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="kpi-strip">
+      <div class="kpi-card alert">
+        <div class="kpi-kicker" data-i18n="k1">CONVERSION READINESS SCORE</div>
+        <div class="kpi-val red" id="kpiScore">36 / 100</div>
+        <div class="kpi-sub" id="kpiGrade">GRADE D · SEVERE FUNNEL LEAK</div>
+      </div>
+      <div class="kpi-card alert">
+        <div class="kpi-kicker" data-i18n="k2">P0 致命转化漏洞</div>
+        <div class="kpi-val red" id="kpiP0">5</div>
+        <div class="kpi-sub" id="kpiP0Sub">优先修复可立竿见影拉升询盘</div>
+      </div>
+      <div class="kpi-card alert">
+        <div class="kpi-kicker" data-i18n="k3">空话黑话污染 (FLUFF)</div>
+        <div class="kpi-val amber" id="kpiFluff">6 hits</div>
+        <div class="kpi-sub" id="kpiFluffSub">买家 5 秒内看不出你卖什么</div>
+      </div>
+      <div class="kpi-card ok">
+        <div class="kpi-kicker" data-i18n="k4">月度潜在管道漏损</div>
+        <div class="kpi-val red" id="kpiLeak">$14,400 / mo</div>
+        <div class="kpi-sub" id="kpiLeakSub">修补 P0 漏斗后的可回收商机</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: X-RAY & CHECKLIST -->
+    <section class="view active" id="view-xray">
+      <div class="grid-main">
+        <div>
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title" data-i18n="inputTitle">粘贴落地页原始 HTML 或首屏至底部完整文案</span>
+              <button class="btn" id="btnAutoScan" data-i18n="btnScan">重新自动解析</button>
+            </div>
+            <textarea id="pageInput" spellcheck="false"></textarea>
+            <div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--muted);" id="parserLog"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title" data-i18n="pillarTitle">五大转化支柱得分拆解</span>
+              <span class="badge" id="badgePassRatio">0 / 18 PASS</span>
+            </div>
+            <div class="pillar-bars" id="pillarBars"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title" data-i18n="chkTitle">18 项 B2B 转化体检表（自动嗅探 + 可手动复核勾选）</span>
+            <span class="badge red" id="badgeFailCount">0 FAILED</span>
+          </div>
+          <div class="checklist" id="checklistEl"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PIPELINE LEAK CALCULATOR -->
+    <section class="view" id="view-leak">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title" data-i18n="leakTitle">把页面体验漏洞折算成真金白银的月度商机漏损</span>
+          <span class="badge red" id="badgeLift">Projected CVR Lift</span>
+        </div>
+        <div class="slider-grid">
+          <div class="ctrl">
+            <div class="ctrl-top"><span data-i18n="slVisLbl">月均精准访客数 (B2B 流量)</span><strong id="valVisits">2,500</strong></div>
+            <input type="range" id="slVisits" min="300" max="30000" step="100" value="2500" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span data-i18n="slCvrLbl">当前询盘 / Demo 转化率 (%)</span><strong id="valCvr">0.8%</strong></div>
+            <input type="range" id="slCvr" min="0.2" max="5.0" step="0.1" value="0.8" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span data-i18n="slCloseLbl">询盘到成交转化率 (%)</span><strong id="valClose">15%</strong></div>
+            <input type="range" id="slClose" min="5" max="45" step="1" value="15" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span data-i18n="slAcvLbl">平均订单 / 客户年约价值 ($)</span><strong id="valAcv">$12,000</strong></div>
+            <input type="range" id="slAcv" min="1000" max="100000" step="1000" value="12000" />
+          </div>
+        </div>
+        <div class="leak-box">
+          <div class="leak-cell">
+            <div class="kpi-kicker" data-i18n="lkNow">当前月度成交额</div>
+            <div class="leak-num" id="lkNowVal">$36,000</div>
+            <div class="kpi-sub" id="lkNowSub">20 inquiries / mo</div>
+          </div>
+          <div class="leak-cell">
+            <div class="kpi-kicker" data-i18n="lkFixed">修补漏洞后预期月成交</div>
+            <div class="leak-num" style="color:#1E6B4B;" id="lkFixVal">$50,400</div>
+            <div class="kpi-sub" id="lkFixSub">28 inquiries / mo</div>
+          </div>
+          <div class="leak-cell hl">
+            <div class="kpi-kicker" data-i18n="lkDiff">每月白白流走的管道钱</div>
+            <div class="leak-num" style="color:#9E2A2B;" id="lkDiffVal">$14,400</div>
+            <div class="kpi-sub" id="lkDiffSub">Annualized: $172,800</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PRIORITIZED FIXES & HERO REWRITE -->
+    <section class="view" id="view-fixes">
+      <div class="grid-main">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title" data-i18n="fixListTitle">按影响权重排序的修复清单 (P0 → P1 → P2)</span>
+            <span class="badge red" id="fixCountBadge">0 Actions</span>
+          </div>
+          <div class="fix-list" id="fixListEl"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title" data-i18n="rewriteTitle">可直接套用的 B2B 首屏 &amp; CTA 改写骨架</span>
+            <button class="btn" id="btnCopyRewrite" data-i18n="btnCopy">复制样板</button>
+          </div>
+          <div class="rewrite-box" id="rewriteBox"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-note">
+    <span>B2B LANDING PAGE CONVERSION X-RAY · 100% OFFLINE PARSER · ZERO TRACKERS</span>
+    <span data-i18n="footTip">B2B 买家不是来欣赏动效的：5 秒看清规格、证据、交期与报价入口，才能收进真询盘。</span>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let lang = 'zh';
+  let currentPreset = 'export';
+
+  const CHECKS = [
+    // Pillar 1: Above-the-Fold (25 pts)
+    { id: 'p1_icp', pillar: 'fold', pts: 7, prio: 'P0', zhH: '首屏明确目标买家身份 (ICP)', enH: 'Explicit ICP named above the fold', zhD: '让采购商/决策者 3 秒内确认“这是给我的”。', enD: 'Buyers identify themselves in 3 seconds.', zhFix: '在 H1 或副标题直接点明行业与买家角色（如“面向北美工程总包商与经销商”）。', enFix: 'Name the exact buyer role in H1/subhead (e.g. "For commercial contractors & regional distributors").', re: /(?:for\s+(?:b2b|contractors|distributors|engineers|devops|finance|procurement|teams|oem|importers)|面向|专供|经销商|工程采购|团队)/i },
+    { id: 'p1_outcome', pillar: 'fold', pts: 6, prio: 'P0', zhH: '量化核心结果而非空泛口号', enH: 'Quantified outcome over vague slogans', zhD: '用交期天数、良率、降本比例等硬数字替代形容词。', enD: 'Concrete numbers (lead time, % saved) instead of fluff.', zhFix: '把“高品质/一站式”换成具体数字，例如“14 天打样出货 / ±0.05mm 公差 / 3 分钟出 BOM 报价”。', enFix: 'Replace adjectives with metrics: "14-day sample dispatch", "±0.05mm tolerance", or "42% faster close".', re: /\b\d+(?:\.\d+)?\s*(?:%|days?|hours?|hrs?|weeks?|mins?|x|mm|usd|\$)\b|\d+\s*(?:天|小时|分钟|%|倍)/i },
+    { id: 'p1_no_fluff', pillar: 'fold', pts: 6, prio: 'P1', zhH: '首屏无泛滥空话黑话 (≤2 处)', enH: 'Zero corporate buzzword soup (<=2 hits)', zhD: '避免 leading / innovative / seamless / 一站式赋能 堆砌。', enD: 'Eliminate "leading", "innovative", "one-stop", "seamless".', zhFix: '删掉所有不带事实支撑的“全球领先/创新/赋能”，每句只保留动词+对象+指标。', enFix: 'Delete every unsupported buzzword and state exact mechanism + deliverable.', custom: 'no_fluff' },
+    { id: 'p1_cta_above', pillar: 'fold', pts: 6, prio: 'P0', zhH: '首屏清晰单一主行动按钮 (CTA)', enH: 'Specific primary CTA above the fold', zhD: '用“获取阶梯报价 / 预约 15 分钟演示”替代“了解更多”。', enD: 'Action-specific CTA ("Get Volume Quote") instead of "Learn More".', zhFix: '把模糊的 Learn More / Contact Us 改成带明确交付物的按钮：Get Spec Sheet & Quote。', enFix: 'Swap "Learn More" for a deliverable CTA: "Request Unit Pricing & Lead Time".', re: /(?:request\s+(?:quote|rfq|sample|pricing|demo)|get\s+(?:quote|pricing|spec|audit)|book\s+(?:a\s+)?demo|获取报价|申请样品|预约演示)/i },
+
+    // Pillar 2: Trust & Verifiable Proof (25 pts)
+    { id: 'p2_certs', pillar: 'proof', pts: 7, prio: 'P0', zhH: '展示可核验行业认证或合规标准', enH: 'Verifiable standards or certifications', zhD: '如 ISO 9001 / CE / UL / SOC 2 / GDPR / ASTM。', enD: 'Named compliance marks (ISO 9001, UL, CE, SOC 2, GDPR).', zhFix: '在首屏下方紧贴展示认证编号、测试报告摘要或安全白皮书下载。', enFix: 'Place named certifications (ISO/UL/SOC2) with audit scope right below the hero.', re: /\b(?:ISO\s*\d+|CE|UL\s*\d*|SOC\s*2|GDPR|HIPAA|RoHS|ASTM|ANSI|FSC|FDA|REACH)\b/i },
+    { id: 'p2_case', pillar: 'proof', pts: 6, prio: 'P1', zhH: '含结构化客户案例或可验交付量', enH: 'Structured customer proof with numbers', zhD: '有行业场景、交付规模与结果对比，而非匿名好评。', enD: 'Real deployment stats instead of anonymous "Great service!" quotes.', zhFix: '补充 2 个脱敏行业案例卡：客户类型 + 原始痛点 + 交付指标 + 时间周期。', enFix: 'Add 2 structured case blocks: Buyer Vertical + Bottleneck + Measured Delta + Timeframe.', re: /(?:case\s+study|deployed\s+across|shipped\s+\d+|saved\s+\d+|clients?\s+in\s+\d+|案例|交付|客户|节省)/i },
+    { id: 'p2_spec', pillar: 'proof', pts: 6, prio: 'P1', zhH: '提供具体规格表 / 技术参数 / 架构图', enH: 'Concrete spec table or architecture proof', zhD: '技术与采购决策者先看参数表再决定要不要留线索。', enD: 'Technical buyers validate specs before filling a form.', zhFix: '放一张干净的型号/套餐参数对照表（材质、公差、API 限额、部署方式），不要藏进 PDF。', enFix: 'Expose a scannable spec/tier comparison table directly on the page.', re: /(?:spec(?:ification)?s?|datasheet|tolerance|material|dimensions|api|sla|uptime|参数|规格|尺寸|材质)/i },
+    { id: 'p2_visual', pillar: 'proof', pts: 6, prio: 'P2', zhH: '真实产线/产品局部实证（非网图）', enH: 'Authentic product/factory evidence cue', zhD: '提及实拍检验证据、产线视频或真实界面截图。', enD: 'Real UI screenshot, QC inspection log, or factory floor proof.', zhFix: '替换所有握手商业图库照片，放 1:1 真实产品界面或质检实测图。', enFix: 'Replace stock handshake imagery with real product UI or QC bench photos.', re: /(?:qc\s+inspection|factory\s+audit|live\s+sandbox|screenshot|video\s+walkthrough|real\s+ui|实拍|质检|实机|沙盒)/i },
+
+    // Pillar 3: Inquiry & Friction (20 pts)
+    { id: 'p3_sla', pillar: 'friction', pts: 6, prio: 'P0', zhH: '明示询盘响应时效承诺 (SLA)', enH: 'Explicit inquiry response SLA promised', zhD: '写清“4 个工作小时内工程师直回”，大幅降低提交犹豫。', enD: 'State exact reply window ("Engineer replies within 4 business hours").', zhFix: '在提交按钮正下方加一行微文案：“工程师 4 小时内带报价表直回，无销售骚扰。”', enFix: 'Add microcopy under submit: "Direct engineer reply with pricing within 4 business hours."', re: /(?:within\s+\d+\s*(?:hours?|hrs?|minutes?|business\s+days?)|reply\s+in\s+\d+|24\s*h(?:our)?\s*response|小时内回复|工作日内)/i },
+    { id: 'p3_low_fields', pillar: 'friction', pts: 5, prio: 'P1', zhH: '低摩擦表单字段设计（无长表劝退）', enH: 'Low-friction form (<=4 required fields)', zhD: '不要求先填公司年营收、传真号、详细地址才能问价。', enD: 'Avoid 10-field interrogation forms before first contact.', zhFix: '首步询盘表单只保留 3–4 项：工作邮箱 + 需求型号/规模 + 附件上传（选填）。', enFix: 'Trim initial RFQ form to 3–4 fields: Work Email + Project Scope/Qty + Optional Spec Upload.', custom: 'low_fields' },
+    { id: 'p3_upload', pillar: 'friction', pts: 5, prio: 'P1', zhH: '支持直接传图纸/规格或一键预约', enH: 'Direct spec/CAD upload or instant calendar', zhD: '外贸支持 CAD/BOM 附件，SaaS 支持日历/自助试用。', enD: 'BOM/CAD upload for export or live calendar/sandbox for SaaS.', zhFix: '加一个“拖入 BOM/图纸自动归档”或“免注册在线试算”入口，拦住高意向买家。', enFix: 'Add BOM/PDF attachment dropzone or self-serve calendar booking.', re: /(?:upload\s+(?:bom|cad|drawing|spec|pdf)|attach\s+spec|book\s+time|calendar|self-serve|free\s+trial|上传图纸|上传规格|免费试用)/i },
+    { id: 'p3_direct', pillar: 'friction', pts: 4, prio: 'P2', zhH: '提供直达联系通道 (Email/WhatsApp)', enH: 'Direct backup channel (Email/WhatsApp)', zhD: '怕表单漏单的大买家习惯直接发邮件或即时消息。', enD: 'Senior buyers often prefer direct email or WhatsApp over web forms.', zhFix: '在表单旁明示专属 RFQ 邮箱或 WhatsApp，注明时区与回复时间。', enFix: 'Display a dedicated RFQ email/WhatsApp beside the form.', re: /(?:whatsapp|@[\w.-]+\.[a-z]{2,}|rfq@|sales@|邮箱|直连)/i },
+
+    // Pillar 4: Risk Reversal & Objection Handling (15 pts)
+    { id: 'p4_pricing', pillar: 'risk', pts: 5, prio: 'P0', zhH: '给出价格区间、MOQ 或阶梯锚点', enH: 'Pricing anchor, MOQ, or tier range shown', zhD: '完全藏着价格会让真买家怀疑溢价、也会引来大量无效问价。', enD: 'Hiding all price/MOQ anchors repels serious buyers and floods unqualified leads.', zhFix: '不一定要公开底价，但必须给出起订量（MOQ）或起步价区间锚点，自动筛客。', enFix: 'Publish MOQ or starting tier range to qualify serious buyers automatically.', re: /(?:moq|minimum\s+order|starting\s+at|\$\d+|pricing\s+tier|per\s+unit|起订量|起步价|阶梯价)/i },
+    { id: 'p4_sample', pillar: 'risk', pts: 5, prio: 'P1', zhH: '明确打样/试用/退款风险兜底条款', enH: 'Sample, pilot, or risk-reversal policy stated', zhD: '降低 B2B 首次合作信任门槛（样品费抵货款、POC 保障）。', enD: 'Lower first-order fear with sample credit, POC guarantee, or warranty.', zhFix: '写明“样品费大货全额抵扣”或“14 天无锁定期 POC 验收”。', enFix: 'State "Sample fee credited 100% toward bulk order" or "14-day zero-lock-in pilot".', re: /(?:sample\s+(?:policy|fee|credit|kit)|pilot|poc|warranty|guarantee|no\s+credit\s+card|样品|打样|质保|无理由)/i },
+    { id: 'p4_faq', pillar: 'risk', pts: 5, prio: 'P2', zhH: '覆盖付款/物流/安全三大采购异议 FAQ', enH: 'FAQ addresses payment, delivery, & compliance', zhD: '在买家开口前先解答交期、付款条款、数据安全/质保。', enD: 'Pre-answer lead time, payment terms, shipping/security objections.', zhFix: '在表单上方加 4 条硬核 FAQ：交期、付款方式、质检/安全、售后赔付。', enFix: 'Place a 4-question buyer FAQ right above the final CTA.', re: /(?:faq|lead\s+time|incoterms|fob|cif|payment\s+terms|data\s+security|常见问题|交期|付款方式)/i },
+
+    // Pillar 5: CTA & Hygiene (15 pts)
+    { id: 'p5_next', pillar: 'hygiene', pts: 5, prio: 'P1', zhH: '讲清提交后接下来发生什么 (3 步流程)', enH: 'Clear "What happens next" 3-step flow', zhD: '消除提交后的黑箱焦虑（收件→评估→出方案）。', enD: 'Remove post-submit uncertainty with a 3-step timeline.', zhFix: '在表单旁用 3 行列出：01 工程师审图 → 02 24h 内出阶梯报价 → 03 确认打样排期。', enFix: 'List 3 post-submit steps beside the form: Review -> Quote -> Sample/Onboarding.', re: /(?:what\s+happens\s+next|step\s*1|01\s|how\s+it\s+works|三步|下一步|流程)/i },
+    { id: 'p5_multi_cta', pillar: 'hygiene', pts: 5, prio: 'P2', zhH: '页面底部设有回流收口 CTA', enH: 'Bottom conversion capture CTA present', zhD: '看完参数与案例的长读买家在底部需要直接转化入口。', enD: 'High-intent readers scrolling to the bottom need a direct CTA.', zhFix: '在页面最底部重复一次精简版 RFQ/Demo 入口，不要只放版权声明。', enFix: 'Repeat the primary RFQ/Demo block at page bottom.', re: /(?:ready\s+to|start\s+your|get\s+your\s+quote|submit\s+rfq|立即获取|提交询盘)/i },
+    { id: 'p5_concise_copy', pillar: 'hygiene', pts: 5, prio: 'P2', zhH: '文案长度适中可扫读（非 1 句话空壳）', enH: 'Scannable substantive copy (>=80 words)', zhD: '信息量足以支撑 B2B 采购评估，而非空壳 3 行口号。', enD: 'Enough substantive spec/proof copy to support B2B evaluation.', zhFix: '补齐核心规格、交付流程与认证信息，避免空洞宣传册感。', enFix: 'Add concrete specs, proof, and process copy so buyers can self-qualify.', custom: 'len_ok' }
+  ];
+
+  const FLUFF_RE = /\b(?:world-class|leading\s+(?:provider|manufacturer|solution)|innovative|cutting-edge|next-gen|seamless|one-stop|empower(?:ing)?|best-in-class|synergy|game-changing|revolutionary)\b|全球领先|一站式|全面赋能|匠心打造|业界领先|颠覆性/gi;
+
+  const PRESETS = {
+    export: `<h1>Welcome to Apex Global Industrial — Your Leading One-Stop Innovative Manufacturer</h1>
+<p>We are a world-class, best-in-class, cutting-edge supplier dedicated to empowering global clients with seamless quality and revolutionary customer service since 2008.</p>
+<a href="/about">Learn More</a> | <a href="/products">View Catalog</a>
+<h2>Why Choose Us?</h2>
+<p>High quality products, competitive price, professional team, rich export experience, and customer-first philosophy.</p>
+<p>Contact us today to learn more about our full product catalog. Fill out our detailed inquiry form with your company name, address, fax number, annual revenue, website, phone, and message.</p>`,
+    saas: `<h1>Next-Gen AI Workflow Platform — Seamless Automation for Modern Teams</h1>
+<p>Our innovative cloud platform empowers enterprise teams with cutting-edge analytics, smart dashboards, role-based permissions, dark mode, webhooks, and custom integrations.</p>
+<button>Learn More</button> <button>Book a Demo</button>
+<h2>Features</h2>
+<p>SOC 2 Type II certified. Built for DevOps and engineering teams. API uptime 99.95% with real-time audit logs and REST specs.</p>
+<p>Contact our sales team for custom enterprise pricing. No public starting price listed.</p>`,
+    benchmark: `<h1>CNC Precision Aluminum & Valve Components for North American OEM & Industrial Importers</h1>
+<p>±0.02mm tolerance, 100% CMM QC inspection report per batch, and 12-day sample dispatch. ISO 9001:2015 & RoHS certified production.</p>
+<button>Request Unit Pricing & Lead Time</button>
+<h2>Spec & MOQ Anchor</h2>
+<p>Materials: 6061-T6 / 7075 / 316L. MOQ: 200 units, starting at $14.50/unit on 1,000+ tiers. Sample fee credited 100% toward first bulk order.</p>
+<h2>Verified Case Study</h2>
+<p>Shipped 48,000 manifold blocks for a Midwest hydraulics OEM in 2026; cut defect rate from 2.1% to 0.14% and shortened lead time by 35%.</p>
+<h2>What Happens Next (3-Step RFQ)</h2>
+<p>Step 1: Upload CAD/PDF spec + work email (3 fields only). Step 2: Manufacturing engineer replies within 4 business hours with DFM notes and FOB/CIF quote. Step 3: Approve sample kit before mass production.</p>
+<h2>Buyer FAQ</h2>
+<p>Lead time: 12 days sample / 25 days bulk. Payment terms: 30/70 T/T or LC. Direct RFQ desk: rfq@precision-parts.example | WhatsApp available. Ready to start your quote? Submit RFQ below.</p>`
+  };
+
+  const I18N = {
+    zh: {
+      brandSub: '外贸独立站 / B2B SaaS 落地页转化漏斗自检与修复清单生成器',
+      btnMd: '导出修复清单 MD',
+      btnPng: '导出 4:5 纸媒评分卡 PNG',
+      tabXray: '01 离线文本解析与 18 项体检',
+      tabLeak: '02 询盘漏损账本',
+      tabFix: '03 P0/P1 修复清单与重写样板',
+      presetLabel: '行业样本:',
+      preExport: '外贸制造画册站 (低转化)',
+      preSaas: 'B2B SaaS 功能堆砌页',
+      preBench: '高转化 RFQ 标杆页',
+      k1: '转化就绪总分 (SCORE)',
+      k2: 'P0 致命转化漏洞',
+      k3: '空话黑话污染 (FLUFF)',
+      k4: '月度潜在管道漏损',
+      inputTitle: '粘贴落地页原始 HTML 或首屏至底部完整文案',
+      btnScan: '重新自动解析',
+      pillarTitle: '五大转化支柱得分拆解',
+      chkTitle: '18 项 B2B 转化体检表（自动嗅探 + 可手动复核勾选）',
+      leakTitle: '把页面体验漏洞折算成真金白银的月度商机漏损',
+      slVisLbl: '月均精准访客数 (B2B 流量)',
+      slCvrLbl: '当前询盘 / Demo 转化率 (%)',
+      slCloseLbl: '询盘到成交转化率 (%)',
+      slAcvLbl: '平均订单 / 客户年约价值 ($)',
+      lkNow: '当前月度成交额',
+      lkFixed: '修补漏洞后预期月成交',
+      lkDiff: '每月白白流走的管道钱',
+      fixListTitle: '按影响权重排序的修复清单 (P0 → P1 → P2)',
+      rewriteTitle: '可直接套用的 B2B 首屏 & CTA 改写骨架',
+      btnCopy: '复制样板',
+      footTip: 'B2B 买家不是来欣赏动效的：5 秒看清规格、证据、交期与报价入口，才能收进真询盘。',
+      toastPng: '已导出 2160×2700 4:5 转化体检卡 PNG',
+      toastMd: '已导出 Markdown 修复清单',
+      toastCopy: '已复制改写骨架'
+    },
+    en: {
+      brandSub: 'Offline B2B Export & SaaS Landing Page Conversion Scorer & Fix Generator',
+      btnMd: 'Export Fix Checklist MD',
+      btnPng: 'Export 4:5 Scorecard PNG',
+      tabXray: '01 Offline Parser & 18-Pt Audit',
+      tabLeak: '02 Pipeline Leak Ledger',
+      tabFix: '03 P0/P1 Fix Plan & Rewrite',
+      presetLabel: 'Samples:',
+      preExport: 'Export Brochureware (Low)',
+      preSaas: 'SaaS Feature Dump (Mid)',
+      preBench: 'High-Conv RFQ Benchmark',
+      k1: 'CONVERSION READINESS SCORE',
+      k2: 'P0 CRITICAL BLOCKERS',
+      k3: 'BUZZWORD FLUFF HITS',
+      k4: 'EST. MONTHLY PIPELINE LEAK',
+      inputTitle: 'Paste Raw Landing Page HTML or Full Page Copy (Offline)',
+      btnScan: 'Re-Scan Copy',
+      pillarTitle: '5-PILLAR CONVERSION BREAKDOWN',
+      chkTitle: '18-POINT B2B FUNNEL SCORECARD (AUTO-PARSED + MANUAL OVERRIDE)',
+      leakTitle: 'TRANSLATE LANDING PAGE FRICTION INTO MONTHLY PIPELINE LEAK ($)',
+      slVisLbl: 'Monthly Qualified B2B Visitors',
+      slCvrLbl: 'Current Inquiry / Demo Rate (%)',
+      slCloseLbl: 'Lead-to-Close Rate (%)',
+      slAcvLbl: 'Average Order / ACV ($)',
+      lkNow: 'Current Monthly Closed Revenue',
+      lkFixed: 'Projected Revenue Post-Fixes',
+      lkDiff: 'Monthly Pipeline Leaking Away',
+      fixListTitle: 'PRIORITIZED FIX BACKLOG (P0 → P1 → P2)',
+      rewriteTitle: 'COPY-READY B2B HERO & RFQ REWRITE SKELETON',
+      btnCopy: 'Copy Skeleton',
+      footTip: 'B2B buyers do not buy gradients. Show ICP, proof, MOQ/lead-time, and a 4-hour SLA.',
+      toastPng: 'Exported 2160×2700 4:5 Scorecard PNG',
+      toastMd: 'Exported Markdown Fix Plan',
+      toastCopy: 'Copied rewrite skeleton'
+    }
+  };
+
+  const PILLAR_META = {
+    fold: { zh: '01 首屏价值与 ICP 清晰度', en: '01 Above-the-Fold & ICP', max: 25 },
+    proof: { zh: '02 可核验证据与规格深度', en: '02 Trust & Spec Proof', max: 25 },
+    friction: { zh: '03 询盘低摩擦与响应 SLA', en: '03 Inquiry Friction & SLA', max: 20 },
+    risk: { zh: '04 风险兜底与报价锚点', en: '04 Risk Reversal & MOQ', max: 15 },
+    hygiene: { zh: '05 转化承接与扫读结构', en: '05 CTA Flow & Scannability', max: 15 }
+  };
+
+  let state = {};
+  let fluffHits = [];
+  let lastSnap = null;
+
+  function autoScanText() {
+    const raw = $('pageInput').value;
+    const plain = raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    fluffHits = raw.match(FLUFF_RE) || [];
+    const wordCount = plain ? plain.split(/\s+/).length : 0;
+    const heavyForm = /(?:fax\s+number|annual\s+revenue|company\s+address|传真|年营收)/i.test(plain);
+
+    CHECKS.forEach(c => {
+      if (c.custom === 'no_fluff') {
+        state[c.id] = fluffHits.length <= 2;
+      } else if (c.custom === 'low_fields') {
+        state[c.id] = !heavyForm && /(?:3\s+fields|email|rfq|demo|form|邮箱|询盘)/i.test(plain);
+      } else if (c.custom === 'len_ok') {
+        state[c.id] = wordCount >= 75 || plain.length >= 220;
+      } else {
+        state[c.id] = c.re.test(raw);
+      }
+    });
+    $('parserLog').textContent = lang === 'zh'
+      ? `本地解析完成：${plain.length} 字符 / ${wordCount} 词 · 嗅探到 ${fluffHits.length} 处空话黑话 · 0 字节联网`
+      : `Parsed locally: ${plain.length} chars / ${wordCount} words · ${fluffHits.length} fluff hits · 0 bytes uploaded`;
+    renderAll();
+  }
+
+  function renderAll() {
+    let total = 0, passCount = 0;
+    const pillarScores = { fold: 0, proof: 0, friction: 0, risk: 0, hygiene: 0 };
+    const failed = [];
+
+    CHECKS.forEach(c => {
+      if (state[c.id]) {
+        total += c.pts;
+        passCount++;
+        pillarScores[c.pillar] += c.pts;
+      } else {
+        failed.push(c);
+      }
+    });
+
+    const p0Fails = failed.filter(f => f.prio === 'P0');
+    const grade = total >= 85 ? 'A · READY TO SCALE' : total >= 65 ? 'B · SOLID, PLUG LEAKS' : total >= 45 ? 'C · HIGH FRICTION' : 'D · SEVERE FUNNEL LEAK';
+    const scoreCls = total >= 80 ? 'green' : total >= 55 ? 'amber' : 'red';
+
+    // Pipeline Leak math
+    const visits = Number($('slVisits').value);
+    const cvr = Number($('slCvr').value);
+    const closeRate = Number($('slClose').value) / 100;
+    const acv = Number($('slAcv').value);
+    $('valVisits').textContent = visits.toLocaleString();
+    $('valCvr').textContent = `${cvr.toFixed(1)}%`;
+    $('valClose').textContent = `${Math.round(closeRate * 100)}%`;
+    $('valAcv').textContent = `$${acv.toLocaleString()}`;
+
+    const gapPts = Math.max(0, 92 - total);
+    const liftMult = 1 + (gapPts / 100) * 0.85; // realistic conservative CVR recovery
+    const curLeads = visits * (cvr / 100);
+    const fixLeads = curLeads * liftMult;
+    const curRev = curLeads * closeRate * acv;
+    const fixRev = fixLeads * closeRate * acv;
+    const leakRev = Math.max(0, fixRev - curRev);
+
+    $('kpiScore').textContent = `${total} / 100`;
+    $('kpiScore').className = `kpi-val ${scoreCls}`;
+    $('kpiGrade').textContent = grade;
+    $('kpiP0').textContent = String(p0Fails.length);
+    $('kpiP0').className = `kpi-val ${p0Fails.length === 0 ? 'green' : 'red'}`;
+    $('kpiFluff').textContent = `${fluffHits.length} hits`;
+    $('kpiFluff').className = `kpi-val ${fluffHits.length <= 2 ? 'green' : 'amber'}`;
+    $('kpiLeak').textContent = `$${Math.round(leakRev).toLocaleString()} / mo`;
+
+    $('lkNowVal').textContent = `$${Math.round(curRev).toLocaleString()}`;
+    $('lkNowSub').textContent = `${curLeads.toFixed(1)} inquiries / mo @ ${cvr.toFixed(1)}% CVR`;
+    $('lkFixVal').textContent = `$${Math.round(fixRev).toLocaleString()}`;
+    $('lkFixSub').textContent = `${fixLeads.toFixed(1)} inquiries / mo @ ${(cvr * liftMult).toFixed(2)}% CVR`;
+    $('lkDiffVal').textContent = `$${Math.round(leakRev).toLocaleString()}`;
+    $('lkDiffSub').textContent = `Annualized leak: $${Math.round(leakRev * 12).toLocaleString()}`;
+    $('badgeLift').textContent = `Est. CVR Lift: +${Math.round((liftMult - 1) * 100)}%`;
+
+    $('badgePassRatio').textContent = `${passCount} / ${CHECKS.length} PASS`;
+    $('badgeFailCount').textContent = `${failed.length} FAILED`;
+    $('badgeFailCount').className = `badge ${failed.length ? 'red' : 'green'}`;
+
+    // Pillar bars
+    $('pillarBars').innerHTML = Object.keys(PILLAR_META).map(k => {
+      const pm = PILLAR_META[k];
+      const sc = pillarScores[k];
+      const pct = Math.round((sc / pm.max) * 100);
+      const cls = pct >= 80 ? 'high' : pct >= 50 ? 'mid' : 'low';
+      return `<div>
+        <div class="pbar-meta"><span>${lang === 'zh' ? pm.zh : pm.en}</span><strong>${sc} / ${pm.max}</strong></div>
+        <div class="pbar-track"><div class="pbar-fill ${cls}" style="width:${Math.max(3, pct)}%"></div></div>
+      </div>`;
+    }).join('');
+
+    // Interactive checklist
+    $('checklistEl').innerHTML = CHECKS.map(c => {
+      const ok = !!state[c.id];
+      return `<label class="chk-row ${ok ? 'pass' : 'fail'}">
+        <input type="checkbox" data-chk="${c.id}" ${ok ? 'checked' : ''} />
+        <div>
+          <div class="chk-head">[${c.prio}] ${lang === 'zh' ? c.zhH : c.enH}</div>
+          <div class="chk-desc">${lang === 'zh' ? c.zhD : c.enD}</div>
+        </div>
+        <div class="chk-pts" style="color:${ok ? '#1E6B4B' : '#9E2A2B'}">${ok ? '+' + c.pts : '0/' + c.pts}</div>
+      </label>`;
+    }).join('');
+    document.querySelectorAll('[data-chk]').forEach(inp => {
+      inp.onchange = () => { state[inp.dataset.chk] = inp.checked; renderAll(); };
+    });
+
+    // Fixes Tab
+    const prioOrder = { P0: 0, P1: 1, P2: 2 };
+    const sortedFails = [...failed].sort((a, b) => prioOrder[a.prio] - prioOrder[b.prio] || b.pts - a.pts);
+    $('fixCountBadge').textContent = `${sortedFails.length} Actions`;
+    $('fixListEl').innerHTML = sortedFails.length ? sortedFails.map(f => `
+      <div class="fix-card ${f.prio.toLowerCase()}">
+        <div class="fix-top">
+          <span class="fix-title">${lang === 'zh' ? f.zhH : f.enH}</span>
+          <span class="badge ${f.prio === 'P0' ? 'red' : f.prio === 'P1' ? 'amber' : ''}">${f.prio} · +${f.pts} pts</span>
+        </div>
+        <div class="fix-action">→ ${lang === 'zh' ? f.zhFix : f.enFix}</div>
+      </div>
+    `).join('') : `<div class="fix-card" style="border-left-color:#1E6B4B;"><div class="fix-title">ALL 18 CHECKS PASSED</div><div class="fix-action">${lang === 'zh' ? '漏斗基础盘已过线，可直接上精准流量做 A/B 首屏实测。' : 'Funnel baseline is clean. Ready for paid/organic traffic split-testing.'}</div></div>`;
+
+    // Rewrite Skeleton
+    const rewriteZh = `[H1 明确品类 + 目标买家]
+面向 [目标地区/行业采购商] 的 [具体产品/系统] — [1 个硬核交付指标]
+
+[Subhead 信任锚点 + 交期]
+[核心标准/认证，如 ISO 9001 / SOC 2] · [起订量 MOQ 或起步价区间] · [打样/部署周期]
+
+[Primary CTA 按钮 + 微文案]
+按钮：获取阶梯报价与规格表 (Request Pricing & Spec Sheet)
+下方小字：仅需 3 个字段（邮箱/需求量/可选图纸），工程师 4 个工作小时内带核算单直回。
+
+[3 步消除黑箱焦虑]
+01 提交规格/图纸（无需注册账号）
+02 4 小时内收到 DFM 评估与阶梯报价
+03 确认样品或 14 天试跑（样品费大货 100% 抵扣）`;
+
+    const rewriteEn = `[H1: Exact Product + Named Buyer ICP]
+[Specific Product/System] for [Target Buyer Role & Vertical] — [1 Hard Metric]
+
+[Subhead: Verifiable Proof + Commercial Anchor]
+[Named Cert: ISO 9001 / UL / SOC 2] · MOQ [X] / Starting at [$Y] · [N]-Day Sample or Pilot
+
+[Primary CTA + Risk-Reversal Microcopy]
+CTA: Request Unit Pricing & Lead Time
+Microcopy: 3 fields only (Work Email + Qty/Scope + Optional Spec PDF). Engineer replies within 4 business hours.
+
+[What Happens Next — 3-Step Flow]
+01 Upload spec or BOM (zero login wall)
+02 Receive feasibility check & tiered quote in 4h
+03 Approve sample kit (100% credited to bulk order)`;
+
+    $('rewriteBox').textContent = lang === 'zh' ? rewriteZh : rewriteEn;
+    lastSnap = { total, grade, p0Fails, failed: sortedFails, pillarScores, leakRev, liftMult, fluffCount: fluffHits.length };
+  }
+
+  function exportPng() {
+    if (!lastSnap) return;
+    const s = lastSnap;
+    const W = 2160, H = 2700, pad = 132, inner = W - pad * 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#F5F0E6';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(21,20,18,0.032)';
+    for (let x = 24; x < W; x += 52) for (let y = 24; y < H; y += 52) ctx.fillRect(x, y, 2, 2);
+
+    ctx.fillStyle = '#151412';
+    ctx.fillRect(pad, 112, inner, 5);
+    ctx.font = '700 30px "SF Mono", Menlo, monospace';
+    ctx.fillStyle = '#9E2A2B';
+    ctx.fillText('B2B LANDING CONVERSION X-RAY · FUNNEL SCORECARD', pad, 174);
+    ctx.fillStyle = '#615B52';
+    const rh = '18-PT OFFLINE AUDIT · 4:5';
+    ctx.fillText(rh, W - pad - ctx.measureText(rh).width, 174);
+
+    ctx.font = '700 98px "Songti SC", Georgia, serif';
+    ctx.fillStyle = '#151412';
+    ctx.fillText(lang === 'zh' ? 'B2B 落地页转化体检卡' : 'B2B Conversion X-Ray', pad, 330);
+    ctx.font = '500 38px "PingFang SC", sans-serif';
+    ctx.fillStyle = '#615B52';
+    ctx.fillText(s.grade, pad, 404);
+
+    ctx.fillStyle = '#CFC6B7';
+    ctx.fillRect(pad, 456, inner, 2);
+
+    // 3 Top Metrics
+    const cols = [
+      { k: 'READINESS SCORE', v: `${s.total}/100`, c: s.total >= 80 ? '#1E6B4B' : '#9E2A2B' },
+      { k: 'P0 BLOCKERS', v: `${s.p0Fails.length} P0`, c: s.p0Fails.length ? '#9E2A2B' : '#1E6B4B' },
+      { k: 'EST. PIPELINE LEAK', v: `$${Math.round(s.leakRev).toLocaleString()}`, c: '#9E2A2B' }
+    ];
+    cols.forEach((col, i) => {
+      const x = pad + i * (inner / 3);
+      ctx.font = '700 26px "SF Mono", monospace';
+      ctx.fillStyle = '#615B52';
+      ctx.fillText(col.k, x, 530);
+      ctx.font = '700 94px "SF Mono", monospace';
+      ctx.fillStyle = col.c;
+      ctx.fillText(col.v, x, 646);
+    });
+
+    ctx.fillStyle = '#CFC6B7';
+    ctx.fillRect(pad, 706, inner, 2);
+
+    // 5 Pillars
+    let y = 780;
+    ctx.font = '700 28px "SF Mono", monospace';
+    ctx.fillStyle = '#615B52';
+    ctx.fillText('5-PILLAR SCORE BREAKDOWN', pad, y);
+    y += 66;
+    Object.keys(PILLAR_META).forEach(k => {
+      const pm = PILLAR_META[k];
+      const sc = s.pillarScores[k];
+      const pct = sc / pm.max;
+      ctx.font = '600 36px "PingFang SC", sans-serif';
+      ctx.fillStyle = '#151412';
+      ctx.fillText(lang === 'zh' ? pm.zh : pm.en, pad, y);
+      ctx.font = '700 34px "SF Mono", monospace';
+      const vs = `${sc} / ${pm.max}`;
+      ctx.fillText(vs, W - pad - ctx.measureText(vs).width, y);
+      y += 42;
+      ctx.fillStyle = '#EDE6D8';
+      ctx.fillRect(pad, y, inner, 40);
+      ctx.fillStyle = pct >= 0.8 ? '#1E6B4B' : pct >= 0.5 ? '#A65E17' : '#9E2A2B';
+      ctx.fillRect(pad, y, Math.max(16, Math.round(inner * pct)), 40);
+      y += 100;
+    });
+
+    // Top Fixes Box
+    const by = 1660;
+    ctx.fillStyle = 'rgba(158, 42, 43, 0.08)';
+    ctx.fillRect(pad, by, inner, 700);
+    ctx.fillStyle = '#9E2A2B';
+    ctx.fillRect(pad, by, inner, 7);
+    ctx.font = '700 28px "SF Mono", monospace';
+    ctx.fillStyle = '#9E2A2B';
+    ctx.fillText('TOP PRIORITY P0 / P1 FIXES TO SHIP FIRST', pad + 44, by + 64);
+
+    const topF = s.failed.slice(0, 4);
+    if (!topF.length) {
+      ctx.font = '700 42px "PingFang SC", sans-serif';
+      ctx.fillStyle = '#1E6B4B';
+      ctx.fillText('PASS · All 18 B2B Conversion Checks Green.', pad + 44, by + 166);
+    } else {
+      topF.forEach((f, idx) => {
+        const cy = by + 138 + idx * 136;
+        ctx.font = '700 36px "PingFang SC", sans-serif';
+        ctx.fillStyle = '#151412';
+        ctx.fillText(`[${f.prio} · +${f.pts}pt] ${lang === 'zh' ? f.zhH : f.enH}`.slice(0, 48), pad + 44, cy);
+        ctx.font = '500 28px "PingFang SC", sans-serif';
+        ctx.fillStyle = '#615B52';
+        ctx.fillText((lang === 'zh' ? f.zhFix : f.enFix).slice(0, 62), pad + 44, cy + 48);
+        if (idx < topF.length - 1) {
+          ctx.fillStyle = '#CFC6B7';
+          ctx.fillRect(pad + 44, cy + 84, inner - 88, 2);
+        }
+      });
+    }
+
+    const fy = H - 178;
+    ctx.fillStyle = '#151412';
+    ctx.fillRect(pad, fy, inner, 4);
+    ctx.font = '700 34px "PingFang SC", sans-serif';
+    ctx.fillStyle = '#9E2A2B';
+    ctx.fillText(lang === 'zh' ? '转化铁律' : 'RULE #1', pad, fy + 66);
+    ctx.font = '500 34px "PingFang SC", sans-serif';
+    ctx.fillStyle = '#151412';
+    ctx.fillText(lang === 'zh' ? '先卖清规格、证据和 4 小时响应 SLA，再谈买流量。' : 'Fix ICP, proof, and 4h SLA before buying another click.', pad + 210, fy + 66);
+    ctx.font = '600 24px "SF Mono", monospace';
+    ctx.fillStyle = '#8F887D';
+    const pl = 'B2B X-RAY · 4:5';
+    ctx.fillText(pl, W - pad - ctx.measureText(pl).width, fy + 66);
+
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'b2b-conversion-xray-2160x2700.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(I18N[lang].toastPng);
+    }, 'image/png');
+  }
+
+  function downloadMd() {
+    if (!lastSnap) return;
+    const s = lastSnap;
+    const md = [
+      `# B2B Landing Page Conversion X-Ray Report`,
+      ``,
+      `- Readiness Score: **${s.total} / 100** (${s.grade})`,
+      `- P0 Blockers: ${s.p0Fails.length} | Buzzword Fluff Hits: ${s.fluffCount}`,
+      `- Estimated Monthly Pipeline Leak: $${Math.round(s.leakRev).toLocaleString()}`,
+      ``,
+      `## Prioritized Fix Checklist`,
+      ...s.failed.map(f => `- [ ] [${f.prio} · +${f.pts}pts] **${f.enH}** — ${f.enFix}`)
+    ].join('\n');
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'b2b-conversion-fix-plan.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(I18N[lang].toastMd);
+  }
+
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function loadPreset(k) {
+    currentPreset = k;
+    document.querySelectorAll('[data-preset]').forEach(c => c.classList.toggle('active', c.dataset.preset === k));
+    $('pageInput').value = PRESETS[k];
+    autoScanText();
+  }
+
+  function applyI18n() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (I18N[lang][k]) el.textContent = I18N[lang][k];
+    });
+    renderAll();
+  }
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${btn.dataset.tab}`));
+    };
+  });
+  document.querySelectorAll('[data-preset]').forEach(chip => {
+    chip.onclick = () => loadPreset(chip.dataset.preset);
+  });
+  $('btnAutoScan').onclick = autoScanText;
+  $('pageInput').oninput = autoScanText;
+  ['slVisits', 'slCvr', 'slClose', 'slAcv'].forEach(id => $(id).oninput = renderAll);
+  $('btnLang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; applyI18n(); };
+  $('btnExportCard').onclick = exportPng;
+  $('btnDownloadMd').onclick = downloadMd;
+  $('btnCopyRewrite').onclick = async () => {
+    try { await navigator.clipboard.writeText($('rewriteBox').textContent); showToast(I18N[lang].toastCopy); } catch {}
+  };
+
+  loadPreset('export');
+  applyI18n();
+})();
+</script>
+</body>
+</html>
